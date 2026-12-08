@@ -28,7 +28,7 @@ jobs:
         run: |
           node --check dist/app.js
           node --check dist/snake.js
-          for file in index.html styles.css favicon.svg robots.txt sitemap.xml assets/social-preview.jpg; do
+          for file in index.html styles.css favicon.svg robots.txt sitemap.xml assets/social-preview.jpg assets/mudegu-brian-cv.pdf; do
             test -s "dist/$file" || { echo "Missing or empty: $file"; exit 1; }
           done
           output="$RUNNER_TEMP/mudegu-site"
