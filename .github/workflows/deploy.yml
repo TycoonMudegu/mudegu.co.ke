@@ -1,0 +1,52 @@
+name: Build and deploy portfolio
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mudegu-portfolio-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Build the static site
+        id: build
+        run: |
+          node --check dist/app.js
+          node --check dist/snake.js
+          for file in index.html styles.css favicon.svg robots.txt sitemap.xml assets/social-preview.jpg; do
+            test -s "dist/$file" || { echo "Missing or empty: $file"; exit 1; }
+          done
+          output="$RUNNER_TEMP/mudegu-site"
+          mkdir -p "$output"
+          cp -a dist/. "$output/"
+          echo "directory=$output/" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy to mudegu.co.ke
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: SamKirkland/FTP-Deploy-Action@8e83cea8672e3fbcbb9fdafff34debf6ae4c5f65 # v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          security: strict
+          local-dir: ${{ steps.build.outputs.directory }}
+          server-dir: ./domains/mudegu.co.ke/public_html/
+          state-name: .mudegu-ftp-state.json
+          dangerous-clean-slate: false
